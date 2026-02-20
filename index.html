@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#C17F3E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lota Kopi" />
+  <title>Lota Espresso Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== TOAST ===================== -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===================== SCREEN: ONBOARDING ===================== -->
+  <div class="screen active" id="screen-onboarding">
+    <div class="onboarding-hero">
+      <img src="icons/helmet_girl.png" alt="Lota Kopi mascot" />
+    </div>
+    <div class="onboarding-content">
+      <div class="onboarding-logo">Lota Espresso Tracker</div>
+      <h1 class="onboarding-title">Track every<br>perfect shot.</h1>
+      <p class="onboarding-subtitle">Log grind, dose, yield, and time. Build your espresso intuition over time.</p>
+      <button class="btn btn-primary full" onclick="goTo('screen-home')">Get Started →</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: HOME ===================== -->
+  <div class="screen" id="screen-home">
+    <!-- Header -->
+    <div class="home-header">
+      <div class="home-greeting">Good morning ☕</div>
+      <div class="home-heading">Lota Kopi</div>
+      <div class="home-date" id="home-date"></div>
+    </div>
+
+    <div class="scroll-area">
+      <!-- Today Banner -->
+      <div class="today-banner">
+        <div class="today-banner-left">
+          <div class="banner-label">Today's Shots</div>
+          <div class="banner-value" id="today-shot-count">0</div>
+          <div class="banner-sub" id="today-bean-name">No beans logged yet</div>
+        </div>
+        <div class="today-banner-right">
+          <div class="banner-stat">
+            <div>
+              <div class="banner-stat-val" id="today-avg-yield">—</div>
+              <div class="banner-stat-key">Yield</div>
+            </div>
+          </div>
+          <div class="banner-stat">
+            <div>
+              <div class="banner-stat-val" id="today-avg-time">—</div>
+              <div class="banner-stat-key">Time</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Strip -->
+      <div class="quick-strip">
+        <div class="quick-tile">
+          <div class="quick-tile-val" id="stat-total-shots">0</div>
+          <div class="quick-tile-lbl">Total Shots</div>
+        </div>
+        <div class="quick-tile">
+          <div class="quick-tile-val" id="stat-good-pct">—</div>
+          <div class="quick-tile-lbl">Good+</div>
+        </div>
+        <div class="quick-tile">
+          <div class="quick-tile-val" id="stat-bean-types">0</div>
+          <div class="quick-tile-lbl">Beans</div>
+        </div>
+      </div>
+
+      <!-- Recent Shots -->
+      <div class="section-header">
+        <span class="section-title">Recent Shots</span>
+        <button class="section-action" onclick="goTo('screen-weekly')">See Week →</button>
+      </div>
+
+      <div id="recent-shots-list">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- New Shot CTA -->
+      <button class="btn btn-primary full mt-4" onclick="goTo('screen-new-shot')">
+        + Log New Shot
+      </button>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item cta" onclick="goTo('screen-new-shot')">
+        <span style="font-size:14px">+</span>
+        <span>New Shot</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================== SCREEN: NEW SHOT ===================== -->
+  <div class="screen" id="screen-new-shot">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Back</button>
+      <span class="nav-title">New Shot</span>
+      <button class="nav-action" onclick="saveShot()">Save</button>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Bean Info -->
+      <div class="form-section">
+        <div class="form-section-title">Bean Info</div>
+        <div class="card card-padded">
+          <div class="field mb-3">
+            <label class="field-label">Bean Name</label>
+            <input class="field-input" type="text" id="input-bean" placeholder="e.g. Mt. Apo Natural" />
+          </div>
+          <div class="input-row">
+            <div class="field">
+              <label class="field-label">Type</label>
+              <select class="field-select" id="input-type">
+                <option>Arabica</option>
+                <option>Robusta</option>
+                <option>Blend</option>
+                <option>Liberica</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Roast</label>
+              <select class="field-select" id="input-roast">
+                <option>Light</option>
+                <option selected>Medium</option>
+                <option>Medium-Dark</option>
+                <option>Dark</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grind Setting -->
+      <div class="form-section">
+        <div class="form-section-title">Grind Setting</div>
+        <div class="grind-display">
+          <button class="step-btn" onclick="adjustGrind(-1)">−</button>
+          <div class="grind-control">
+            <div class="grind-label-top">Grind</div>
+            <div class="grind-value" id="grind-display">30</div>
+            <div class="grind-unit">clicks</div>
+          </div>
+          <button class="step-btn" onclick="adjustGrind(1)">+</button>
+        </div>
+      </div>
+
+      <!-- Shot Parameters -->
+      <div class="form-section">
+        <div class="form-section-title">Dose & Yield</div>
+        <div class="card card-padded">
+          <div class="input-row">
+            <div class="field">
+              <label class="field-label">Dose (g)</label>
+              <input class="field-input large" type="number" id="input-dose" placeholder="18" min="1" max="30" />
+            </div>
+            <div class="field">
+              <label class="field-label">Yield (ml)</label>
+              <input class="field-input large" type="number" id="input-yield" placeholder="36" min="1" max="120" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="form-section">
+        <div class="form-section-title">Shot Time</div>
+        <div class="card card-padded">
+          <div class="timer-display">
+            <div>
+              <div class="field-label mb-2">Extraction Time</div>
+              <div class="timer-value" id="timer-display">00:00</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <button class="timer-btn" id="timer-btn" onclick="toggleTimer()">Start</button>
+              <button class="btn-ghost" onclick="resetTimer()" style="font-size:12px;color:var(--c-text-muted)">Reset</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field">
+            <label class="field-label">Or enter manually (seconds)</label>
+            <input class="field-input" type="number" id="input-time" placeholder="25" min="1" max="120" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div class="form-section">
+        <div class="form-section-title">Rating</div>
+        <div class="rating-selector">
+          <button class="rating-btn" data-rating="great" onclick="selectRating(this)">
+            <span class="rating-emoji">🤩</span>
+            <span class="rating-label">Great</span>
+          </button>
+          <button class="rating-btn" data-rating="good" onclick="selectRating(this)">
+            <span class="rating-emoji">😊</span>
+            <span class="rating-label">Good</span>
+          </button>
+          <button class="rating-btn selected-okay" data-rating="okay" onclick="selectRating(this)">
+            <span class="rating-emoji">😐</span>
+            <span class="rating-label">Okay</span>
+          </button>
+          <button class="rating-btn" data-rating="off" onclick="selectRating(this)">
+            <span class="rating-emoji">😕</span>
+            <span class="rating-label">Off</span>
+          </button>
+          <button class="rating-btn" data-rating="bad" onclick="selectRating(this)">
+            <span class="rating-emoji">😬</span>
+            <span class="rating-label">Bad</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-section">
+        <div class="form-section-title">Notes</div>
+        <div class="card card-padded">
+          <textarea class="field-input" id="input-notes" rows="4"
+            placeholder="Tasting notes, observations, what to adjust next time…"></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary full" onclick="saveShot()">Save Shot</button>
+      <div style="height: var(--s-4)"></div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: SHOT DETAIL ===================== -->
+  <div class="screen" id="screen-detail">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Shots</button>
+      <span class="nav-title">Shot Detail</span>
+      <button class="nav-action" onclick="deleteCurrentShot()" style="color:var(--c-bad)">Delete</button>
+    </div>
+
+    <div class="scroll-area" style="padding-top:0">
+      <!-- Dark Hero -->
+      <div class="detail-hero" id="detail-hero">
+        <div id="detail-rating-badge"></div>
+        <div class="detail-bean-name mt-3" id="detail-bean-name">—</div>
+        <div class="detail-bean-meta" id="detail-bean-meta">—</div>
+        <div class="detail-metrics">
+          <div class="detail-metric">
+            <div class="detail-metric-val" id="dm-grind">—</div>
+            <div class="detail-metric-key">Grind</div>
+          </div>
+          <div class="detail-metric">
+            <div class="detail-metric-val" id="dm-dose">—</div>
+            <div class="detail-metric-key">Dose g</div>
+          </div>
+          <div class="detail-metric">
+            <div class="detail-metric-val" id="dm-yield">—</div>
+            <div class="detail-metric-key">Yield ml</div>
+          </div>
+          <div class="detail-metric">
+            <div class="detail-metric-val" id="dm-time">—</div>
+            <div class="detail-metric-key">Time s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ratio insight -->
+      <div style="padding:0 var(--s-4)">
+        <div class="card card-padded mb-4">
+          <div class="section-header mb-3">
+            <span class="section-title">Brew Ratio</span>
+          </div>
+          <div class="flex" style="align-items:center;gap:var(--s-3)">
+            <div style="flex:1">
+              <div class="progress-bar">
+                <div class="progress-fill" id="ratio-bar" style="width:0%"></div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:var(--text-base);font-weight:700;color:var(--c-text-primary);flex-shrink:0" id="ratio-value">—</div>
+          </div>
+          <div class="text-muted mt-2" id="ratio-comment">—</div>
+        </div>
+
+        <!-- Bean Details -->
+        <div class="card mb-4">
+          <div style="padding:var(--s-4) var(--s-4) var(--s-2)">
+            <div class="section-title">Bean Details</div>
+          </div>
+          <div id="detail-bean-rows" style="padding:0 var(--s-4) var(--s-4)"></div>
+        </div>
+
+        <!-- Notes -->
+        <div class="card card-padded mb-4" id="detail-notes-card">
+          <div class="section-title mb-3">Notes</div>
+          <p id="detail-notes" style="font-size:var(--text-sm);color:var(--c-text-secondary);line-height:1.7"></p>
+        </div>
+
+        <!-- Timestamp -->
+        <div class="text-muted text-center mb-4" id="detail-timestamp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: WEEKLY SUMMARY ===================== -->
+  <div class="screen" id="screen-weekly">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Back</button>
+      <span class="nav-title">Weekly Summary</span>
+      <span></span>
+    </div>
+
+    <div class="scroll-area" style="padding-top:0">
+      <!-- Week Header -->
+      <div class="week-header">
+        <div class="week-period" id="week-period"></div>
+        <div class="week-title">Your Week in Shots</div>
+        <div class="week-subtitle" id="week-subtitle"></div>
+      </div>
+
+      <div style="padding:0 var(--s-4)">
+
+        <!-- Stats Grid -->
+        <div class="stat-grid mb-6">
+          <div class="stat-card accent-bg">
+            <div class="stat-label">Total Shots</div>
+            <div class="stat-value accent" id="ws-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Good or Better</div>
+            <div class="stat-value" id="ws-good">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Yield</div>
+            <div class="stat-value" id="ws-yield">—<span class="stat-unit"> ml</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Time</div>
+            <div class="stat-value" id="ws-time">—<span class="stat-unit"> s</span></div>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="section-header">
+          <span class="section-title">Shots Per Day</span>
+        </div>
+        <div class="card card-padded mb-6">
+          <div class="chart-container" id="week-chart"></div>
+          <div id="week-chart-days" style="display:flex;gap:8px;margin-top:8px"></div>
+        </div>
+
+        <!-- Insight Card -->
+        <div class="insight-card mb-6" id="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">
+            <div class="insight-title">Insight</div>
+            <div class="insight-body" id="insight-body">Log more shots to unlock insights.</div>
+          </div>
+        </div>
+
+        <!-- All shots this week -->
+        <div class="section-header">
+          <span class="section-title">Shots This Week</span>
+        </div>
+        <div id="weekly-shot-list"></div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item cta" onclick="goTo('screen-new-shot')">
+        <span style="font-size:14px">+</span>
+        <span>New Shot</span>
+      </button>
+      <button class="nav-item active" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
+  </div>
+
+</div><!-- end .app -->
+
+<script src="app.js"></script>
+</body>
+</html>
