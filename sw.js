@@ -1,12 +1,13 @@
-const CACHE_NAME = 'lota-espresso-v1';
+const CACHE_NAME = 'lota-espresso-v2';
+const BASE = '/Claude_-lota-espresso-tracker';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/styles.css',
-  '/app.js',
-  '/icons/portafilter.png',
-  '/icons/coffee_guy.png',
-  '/icons/helmet_girl.png'
+  BASE + '/',
+  BASE + '/index.html',
+  BASE + '/styles.css',
+  BASE + '/app.js',
+  BASE + '/icons/portafilter.png',
+  BASE + '/icons/coffee_guy.png',
+  BASE + '/icons/helmet_girl.png'
 ];
 
 self.addEventListener('install', e => {
