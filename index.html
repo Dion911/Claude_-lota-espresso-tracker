@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#C17F3E" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Lota Kopi" />
   <title>Lota Espresso Tracker</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -27,6 +29,7 @@
       <h1 class="onboarding-title">Track every<br>perfect shot.</h1>
       <p class="onboarding-subtitle">Log grind, dose, yield, and time. Build your espresso intuition over time.</p>
       <button class="btn btn-primary full" onclick="goTo('screen-home')">Get Started →</button>
+
     </div>
   </div>
 
@@ -34,8 +37,15 @@
   <div class="screen" id="screen-home">
     <!-- Header -->
     <div class="home-header">
-      <div class="home-greeting">Good morning ☕</div>
-      <div class="home-heading">Lota Kopi</div>
+      <div class="home-header-row">
+        <div>
+          <div class="home-greeting" id="home-greeting">Good morning ☕</div>
+          <div class="home-heading">Lota Kopi</div>
+        </div>
+        <button class="mascot-btn" onclick="goTo('screen-onboarding')" title="About">
+          <img src="icons/helmet_girl.png" alt="Lota mascot" />
+        </button>
+      </div>
       <div class="home-date" id="home-date"></div>
     </div>
 
@@ -46,6 +56,7 @@
           <div class="banner-label">Today's Shots</div>
           <div class="banner-value" id="today-shot-count">0</div>
           <div class="banner-sub" id="today-bean-name">No beans logged yet</div>
+          <div class="banner-streak" id="banner-streak"></div>
         </div>
         <div class="today-banner-right">
           <div class="banner-stat">
@@ -82,7 +93,7 @@
       <!-- Recent Shots -->
       <div class="section-header">
         <span class="section-title">Recent Shots</span>
-        <button class="section-action" onclick="goTo('screen-weekly')">See Week →</button>
+        <button class="section-action" onclick="goTo('screen-history')">All Shots →</button>
       </div>
 
       <div id="recent-shots-list">
@@ -93,6 +104,9 @@
       <button class="btn btn-primary full mt-4" onclick="goTo('screen-new-shot')">
         + Log New Shot
       </button>
+      <button class="btn btn-secondary full mt-2" id="btn-repeat-shot" onclick="repeatLastShot()" style="display:none">
+        ↺ Repeat Last Shot
+      </button>
     </div>
 
     <!-- Bottom Nav -->
@@ -101,9 +115,9 @@
         <span class="nav-icon">⌂</span>
         <span>Home</span>
       </button>
-      <button class="nav-item cta" onclick="goTo('screen-new-shot')">
-        <span style="font-size:14px">+</span>
-        <span>New Shot</span>
+      <button class="nav-item" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
       </button>
       <button class="nav-item" onclick="goTo('screen-weekly')">
         <span class="nav-icon">◫</span>
@@ -122,13 +136,111 @@
 
     <div class="scroll-area">
 
+      <!-- Date Pill -->
+      <div class="date-pill-row">
+        <button class="date-pill" id="date-pill" onclick="document.getElementById('input-date').showPicker?.() || document.getElementById('input-date').click()">
+          <span class="date-pill-icon">📅</span>
+          <span id="date-pill-label">Today</span>
+          <span class="date-pill-caret">›</span>
+        </button>
+        <input type="date" id="input-date" class="date-pill-input" onchange="updateDatePill()" />
+      </div>
+
+      <!-- Brew Method -->
+      <div class="form-section">
+        <div class="form-section-title">Brew Method</div>
+        <div class="method-chip-row">
+          <button class="method-chip selected" data-method="Espresso" onclick="selectMethod(this)">
+            <span class="method-chip-icon">☕</span>
+            <span class="method-chip-label">Espresso</span>
+          </button>
+          <button class="method-chip" data-method="Pour Over" onclick="selectMethod(this)">
+            <span class="method-chip-icon">☁️</span>
+            <span class="method-chip-label">Pour Over</span>
+          </button>
+          <button class="method-chip" data-method="AeroPress" onclick="selectMethod(this)">
+            <span class="method-chip-icon">🔵</span>
+            <span class="method-chip-label">AeroPress</span>
+          </button>
+          <button class="method-chip" data-method="French Press" onclick="selectMethod(this)">
+            <span class="method-chip-icon">🥁</span>
+            <span class="method-chip-label">French Press</span>
+          </button>
+          <button class="method-chip" data-method="Moka Pot" onclick="selectMethod(this)">
+            <span class="method-chip-icon">🫙</span>
+            <span class="method-chip-label">Moka Pot</span>
+          </button>
+          <button class="method-chip" data-method="Cold Brew" onclick="selectMethod(this)">
+            <span class="method-chip-icon">🧊</span>
+            <span class="method-chip-label">Cold Brew</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="form-section">
+        <div class="form-section-title">Shot Time</div>
+        <div class="card card-padded">
+          <div class="analog-timer-wrap">
+            <div class="clock-readout" id="timer-display">0s</div>
+            <svg id="analog-clock" class="analog-clock" viewBox="0 0 200 200" aria-label="Shot timer">
+              <!-- Copper bezel -->
+              <circle cx="100" cy="100" r="99" fill="#C08030"/>
+              <circle cx="100" cy="100" r="98" fill="none" stroke="rgba(255,220,130,0.35)" stroke-width="2"/>
+              <circle cx="100" cy="100" r="95.5" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="2"/>
+              <!-- Espresso brown face -->
+              <circle cx="100" cy="100" r="92" fill="#7B4628"/>
+              <!-- Tick marks (inserted by JS) -->
+              <g id="clock-ticks"></g>
+              <!-- Numbers (inserted by JS) -->
+              <g id="clock-numbers"></g>
+              <!-- Hour hand -->
+              <g id="hour-hand-group" transform="rotate(0, 100, 100)">
+                <rect x="95.5" y="44" width="9" height="60" rx="4.5" fill="white"/>
+              </g>
+              <!-- Minute hand -->
+              <g id="minute-hand-group" transform="rotate(0, 100, 100)">
+                <rect x="96.5" y="20" width="7" height="84" rx="3.5" fill="white"/>
+              </g>
+              <!-- White center cap (covers hand bases) -->
+              <circle cx="100" cy="100" r="10" fill="white"/>
+              <!-- Timer sweep hand (yellow) -->
+              <g id="second-hand-group" transform="rotate(0, 100, 100)">
+                <rect x="99.1" y="14" width="1.8" height="86" rx="0.9" fill="#F5C518"/>
+                <rect x="98.6" y="100" width="2.8" height="18" rx="1.4" fill="#F5C518"/>
+              </g>
+              <!-- Yellow pivot dot -->
+              <circle cx="100" cy="100" r="5.5" fill="#F5C518"/>
+              <circle cx="100" cy="100" r="2" fill="#CC9900"/>
+            </svg>
+            <div class="analog-timer-controls">
+              <button class="timer-btn" id="timer-btn" onclick="toggleTimer()">Start</button>
+              <button class="timer-btn" onclick="resetTimer()">Reset</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field">
+            <label class="field-label">Or enter manually (seconds)</label>
+            <input class="field-input" type="number" id="input-time" placeholder="25" min="1" max="120" />
+          </div>
+        </div>
+      </div>
+
       <!-- Bean Info -->
       <div class="form-section">
         <div class="form-section-title">Bean Info</div>
         <div class="card card-padded">
+          <!-- Saved bean quick-pick -->
+          <div id="bean-quick-picker" style="display:none">
+            <div class="field-label mb-2">Your Beans</div>
+            <div class="bean-chip-row" id="bean-chip-row"></div>
+            <div class="form-divider"></div>
+          </div>
           <div class="field mb-3">
             <label class="field-label">Bean Name</label>
-            <input class="field-input" type="text" id="input-bean" placeholder="e.g. Mt. Apo Natural" />
+            <input class="field-input" type="text" id="input-bean" placeholder="e.g. Mt. Apo Natural"
+              list="bean-suggestions" autocomplete="off" />
+            <datalist id="bean-suggestions"></datalist>
           </div>
           <div class="input-row">
             <div class="field">
@@ -167,41 +279,75 @@
         </div>
       </div>
 
-      <!-- Shot Parameters -->
+      <!-- Equipment -->
       <div class="form-section">
-        <div class="form-section-title">Dose & Yield</div>
+        <div class="form-section-title">Equipment</div>
         <div class="card card-padded">
           <div class="input-row">
             <div class="field">
-              <label class="field-label">Dose (g)</label>
-              <input class="field-input large" type="number" id="input-dose" placeholder="18" min="1" max="30" />
+              <label class="field-label">Machine</label>
+              <input class="field-input" type="text" id="input-machine"
+                placeholder="e.g. Gemilai" list="machine-suggestions" autocomplete="off" />
+              <datalist id="machine-suggestions">
+                <option>Gemilai</option>
+                <option>La Marzocco</option>
+                <option>Breville Barista</option>
+                <option>Gaggia Classic</option>
+                <option>Rancilio Silvia</option>
+                <option>DeLonghi Dedica</option>
+                <option>ECM Synchronika</option>
+                <option>Rocket Appartamento</option>
+                <option>Lelit Bianca</option>
+                <option>Jura E8</option>
+              </datalist>
             </div>
             <div class="field">
-              <label class="field-label">Yield (ml)</label>
-              <input class="field-input large" type="number" id="input-yield" placeholder="36" min="1" max="120" />
+              <label class="field-label">Grinder</label>
+              <input class="field-input" type="text" id="input-grinder"
+                placeholder="e.g. Starseeker" list="grinder-suggestions" autocomplete="off" />
+              <datalist id="grinder-suggestions">
+                <option>Starseeker</option>
+                <option>Niche Zero</option>
+                <option>Comandante C40</option>
+                <option>1Zpresso JX-Pro</option>
+                <option>Timemore C3</option>
+                <option>Baratza Encore</option>
+                <option>Eureka Mignon</option>
+                <option>Fellow Opus</option>
+                <option>Mazzer Mini</option>
+              </datalist>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Timer -->
+      <!-- Shot Parameters -->
       <div class="form-section">
-        <div class="form-section-title">Shot Time</div>
+        <div class="form-section-title">Dose & Yield</div>
         <div class="card card-padded">
-          <div class="timer-display">
-            <div>
-              <div class="field-label mb-2">Extraction Time</div>
-              <div class="timer-value" id="timer-display">00:00</div>
+          <div class="input-row-3">
+            <div class="field">
+              <label class="field-label">Dose (g)</label>
+              <input class="field-input large" type="number" id="input-dose" placeholder="18" min="1" max="30" oninput="updateLiveRatio()" />
             </div>
-            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
-              <button class="timer-btn" id="timer-btn" onclick="toggleTimer()">Start</button>
-              <button class="btn-ghost" onclick="resetTimer()" style="font-size:12px;color:var(--c-text-muted)">Reset</button>
+            <div class="field">
+              <label class="field-label">Yield (ml)</label>
+              <input class="field-input large" type="number" id="input-yield" placeholder="36" min="1" max="120" oninput="updateLiveRatio()" />
+            </div>
+            <div class="field">
+              <label class="field-label">Yield (g)</label>
+              <input class="field-input large" type="number" id="input-yield-g" placeholder="36" min="1" max="120" />
             </div>
           </div>
-          <div class="divider"></div>
-          <div class="field">
-            <label class="field-label">Or enter manually (seconds)</label>
-            <input class="field-input" type="number" id="input-time" placeholder="25" min="1" max="120" />
+          <div class="ratio-live-card" id="ratio-live-row">
+            <div class="ratio-live-top">
+              <span class="ratio-live-label">Brew Ratio</span>
+              <span class="ratio-live-badge" id="ratio-live-hint">—</span>
+            </div>
+            <div class="ratio-live-value" id="ratio-live-value">1:—</div>
+            <div class="ratio-live-bar-track">
+              <div class="ratio-live-bar-fill" id="ratio-live-bar"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -245,6 +391,22 @@
       <button class="btn btn-primary full" onclick="saveShot()">Save Shot</button>
       <div style="height: var(--s-4)"></div>
     </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ===================== SCREEN: SHOT DETAIL ===================== -->
@@ -252,7 +414,7 @@
     <div class="top-nav">
       <button class="nav-back" onclick="goBack()">‹ Shots</button>
       <span class="nav-title">Shot Detail</span>
-      <button class="nav-action" onclick="deleteCurrentShot()" style="color:var(--c-bad)">Delete</button>
+      <button class="nav-action" onclick="editShot(currentDetailId)">Edit</button>
     </div>
 
     <div class="scroll-area" style="padding-top:0">
@@ -313,9 +475,29 @@
         </div>
 
         <!-- Timestamp -->
-        <div class="text-muted text-center mb-4" id="detail-timestamp"></div>
+        <div class="text-muted text-center mb-3" id="detail-timestamp"></div>
+
+        <!-- Delete -->
+        <button class="btn-delete-shot" onclick="deleteCurrentShot()">Delete Shot</button>
+        <div style="height:var(--s-4)"></div>
       </div>
     </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ===================== SCREEN: WEEKLY SUMMARY ===================== -->
@@ -389,11 +571,205 @@
         <span class="nav-icon">⌂</span>
         <span>Home</span>
       </button>
-      <button class="nav-item cta" onclick="goTo('screen-new-shot')">
-        <span style="font-size:14px">+</span>
-        <span>New Shot</span>
+      <button class="nav-item" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
       </button>
       <button class="nav-item active" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================== SCREEN: ALL SHOTS HISTORY ===================== -->
+  <div class="screen" id="screen-history">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Back</button>
+      <span class="nav-title">All Shots</span>
+      <span id="history-count-badge" class="history-count-badge"></span>
+    </div>
+
+    <!-- Sticky search -->
+    <div class="history-search-bar">
+      <span class="history-search-icon">⌕</span>
+      <input type="search" id="history-search" class="history-search-input"
+        placeholder="Search beans, notes…" oninput="filterHistory()" />
+    </div>
+
+    <div class="scroll-area history-scroll" style="padding-top: var(--s-3)">
+      <div id="history-list">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================== SCREEN: BEAN INVENTORY ===================== -->
+  <div class="screen" id="screen-beans">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Back</button>
+      <span class="nav-title">Bean Inventory</span>
+      <button class="nav-action" onclick="openBeanForm(null)">+ Add</button>
+    </div>
+
+    <div class="scroll-area" style="padding-top: var(--s-3)">
+      <div id="beans-list"><!-- populated by JS --></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item active" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
+        <span class="nav-icon">◫</span>
+        <span>Week</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================== SCREEN: BEAN FORM (Add / Edit) ===================== -->
+  <div class="screen" id="screen-bean-form">
+    <div class="top-nav">
+      <button class="nav-back" onclick="goBack()">‹ Back</button>
+      <span class="nav-title" id="bean-form-title">Add Bean</span>
+      <button class="nav-action" onclick="saveBeanForm()">Save</button>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Name & Roaster -->
+      <div class="form-section">
+        <div class="form-section-title">Bean Details</div>
+        <div class="card card-padded">
+          <div class="field mb-3">
+            <label class="field-label">Bean Name</label>
+            <input class="field-input" type="text" id="bf-name" placeholder="e.g. Mt. Apo Natural" />
+          </div>
+          <div class="field mb-3">
+            <label class="field-label">Roaster</label>
+            <input class="field-input" type="text" id="bf-roaster" placeholder="e.g. Kalye Coffee" />
+          </div>
+          <div class="field">
+            <label class="field-label">Origin / Region</label>
+            <input class="field-input" type="text" id="bf-origin" placeholder="e.g. Benguet, Philippines" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Type & Roast -->
+      <div class="form-section">
+        <div class="form-section-title">Profile</div>
+        <div class="card card-padded">
+          <div class="input-row">
+            <div class="field">
+              <label class="field-label">Type</label>
+              <select class="field-select" id="bf-type">
+                <option>Arabica</option>
+                <option>Robusta</option>
+                <option>Blend</option>
+                <option>Liberica</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Roast</label>
+              <select class="field-select" id="bf-roast">
+                <option>Light</option>
+                <option selected>Medium</option>
+                <option>Medium-Dark</option>
+                <option>Dark</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bag Weight -->
+      <div class="form-section">
+        <div class="form-section-title">Quantity</div>
+        <div class="card card-padded">
+          <div class="input-row">
+            <div class="field">
+              <label class="field-label">Bag Size (g)</label>
+              <input class="field-input large" type="number" id="bf-bag-weight"
+                placeholder="250" min="1" max="5000" />
+            </div>
+            <div class="field">
+              <label class="field-label">Remaining (g)</label>
+              <input class="field-input large" type="number" id="bf-remaining"
+                placeholder="250" min="0" max="5000" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Purchase Date -->
+      <div class="form-section">
+        <div class="form-section-title">Purchase Date</div>
+        <div class="card card-padded">
+          <div class="field">
+            <input class="field-input" type="date" id="bf-purchased" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-section">
+        <div class="form-section-title">Tasting Notes</div>
+        <div class="card card-padded">
+          <textarea class="field-input" id="bf-notes" rows="3"
+            placeholder="Fruity, floral, chocolatey…"></textarea>
+        </div>
+      </div>
+
+      <!-- Active toggle -->
+      <div class="form-section">
+        <div class="card card-padded">
+          <label class="bean-toggle-row">
+            <div>
+              <div class="field-label" style="font-size:var(--text-sm);font-weight:600;color:var(--c-text-primary)">Active / In Use</div>
+              <div style="font-size:var(--text-xs);color:var(--c-text-muted);margin-top:2px">Uncheck when the bag is finished</div>
+            </div>
+            <input type="checkbox" id="bf-active" class="bean-toggle-cb" checked />
+          </label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary full" onclick="saveBeanForm()">Save Bean</button>
+      <button class="btn-delete-shot" id="btn-delete-bean" onclick="deleteCurrentBean()" style="display:none;margin-top:var(--s-3)">Delete Bean</button>
+      <div style="height:var(--s-4)"></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goTo('screen-home')">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item active" onclick="goTo('screen-beans')">
+        <span class="nav-icon">🫘</span>
+        <span>Beans</span>
+      </button>
+      <button class="nav-item" onclick="goTo('screen-weekly')">
         <span class="nav-icon">◫</span>
         <span>Week</span>
       </button>
